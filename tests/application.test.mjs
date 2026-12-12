@@ -301,7 +301,7 @@ test('assessment saves answers, routes only consented callbacks and returns an i
   const f = await fixture(t);
   const base = {...f.body, kit:true, source:'/more-clients', business:'Example Co', role:'owner',
     challenge:'closing', stage:'established', budget:'from5', timing:'month', callback:true, planCall:true};
-  for (const [extra, priority] of [[{},'High'],[{revenue:4},'Medium'],[{role:'other'},'Medium'],
+  for (const [extra, priority] of [[{},'High'],[{source:'/work',assessment:true},'High'],[{source:'/assessment',assessment:true},'High'],[{revenue:4},'Medium'],[{role:'other'},'Medium'],
     [{stage:'prelaunch'},'Low'],[{budget:'none'},'Low'], [{role:'coowner',source:'/',assessment:true},'High'],
     [{budget:'under5'},'Medium'], [{timing:'quarter'},'Medium'], [{timing:'exploring'},'Low'],
     [{role:'executive', timing:'now', budget:'from50'},'High']]) {

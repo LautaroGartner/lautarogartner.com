@@ -50,7 +50,7 @@ export function giveawayPrimaryAction(href, label, escape) {
 export function giveawayNavigation({lang, route, path, escape, labels, consulting = false}) {
   const es = lang === 'es';
   const open = es ? 'Menú' : 'Menu', close = es ? 'Cerrar' : 'Close';
-  const giftHref = consulting ? (route === 'thank-you' ? '#site-footer' : route ? '/#discuss' : '#discuss') : '/#discuss';
+  const giftHref = consulting ? (route === 'thank-you' ? '#site-footer' : route ? '/assessment#discuss' : '#discuss') : '/assessment#discuss';
   const cta = consulting ? (route === 'thank-you' ? labels.contact : 'Assessment') : homeGuide.cta;
   const links = consulting ? [
     ['#example', 'Follow the money'], ['#questions', 'Questions'], ['#discuss', 'Free assessment'],
@@ -58,7 +58,7 @@ export function giveawayNavigation({lang, route, path, escape, labels, consultin
     ['', es ? 'Inicio' : 'Home'], ['work', labels.work], ['services', es ? 'Servicios' : 'Services'],
     ['about', es ? 'Sobre mí' : 'About'], ['writing', es ? 'Artículos' : 'Writing'], ['contact', labels.contact],
   ];
-  const href = destination => consulting ? (route ? '/' : '') + destination : path(lang, destination);
+  const href = destination => consulting ? (route ? '/assessment' : '') + destination : path(lang, destination);
   const current = destination => route === destination || route.startsWith(destination + '/');
   const menu = links.map(([destination, label], index) => `<li class="l-nav__item t-t2-serif" style="--nav-row:${index}">
     <a href="${escape(href(destination))}" class="l-nav__link t-link-gradient${current(destination) ? ' is-current' : ''}" aria-label="${escape(label)}"${current(destination) ? ' aria-current="page"' : ''}><span class="l-nav__label" aria-hidden="true">${menuLetters(label, escape)}</span></a>

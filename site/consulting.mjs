@@ -104,7 +104,7 @@ function form(escape) {
  ${contacts}</fieldset>
  <div class="contact-trap" aria-hidden="true"><label>Leave empty<input name="company" tabindex="-1" autocomplete="off"></label></div>
  <p class="policy-link"><a href="/privacy" data-show-policy>Privacy policy</a></p>
- <div class="app-actions"><button type="button" data-back hidden>Back</button><button type="submit" class="consult-submit" data-next disabled><span>Continue</span><span aria-hidden="true">→</span></button></div>
+ <div class="app-actions"><button type="button" data-back hidden>Back</button><button type="submit" class="consult-submit" data-next disabled><span>Continue</span></button></div>
  <p role="status" data-status></p><noscript>Enable JavaScript to apply or email lautaro@lautarogartner.com.</noscript></form>${privacyDialog()}
  </div></section>`;
 }
@@ -113,7 +113,7 @@ export function thankYouPage() {
     const [title, move] = firstMove({ challenge });
     return `<template data-current-move="${challenge}"><h2>${title}</h2><p>${move}</p></template>`;
   }).join('');
-  return `<link rel="stylesheet" href="/consulting.css?v=27"><div class="studio-page consulting">
+  return `<link rel="stylesheet" href="/consulting.css?v=32"><div class="studio-page consulting">
   <section class="thank-you studio-wrap" data-thank-you>
     <p class="studio-label" data-receipt-label hidden>Assessment request received</p>
     <h1 data-receipt-heading>Your growth assessment</h1>
@@ -124,14 +124,14 @@ export function thankYouPage() {
       <section data-call-confirm hidden><h2>What to have ready when I call</h2><p>${callPrep}</p></section>
     </div>
     <p data-recovery>If you’ve already filled out the form, look for the book in your inbox.</p>
-  </section></div><script defer src="/application.js?v=25"></script>`;
+  </section></div><script defer src="/application.js?v=27"></script>`;
 }
 
 export function consultingPage(escape) {
-  const html = `<link rel="stylesheet" href="/consulting.css?v=30"><div class="studio-page consulting">
+  const html = `<link rel="stylesheet" href="/consulting.css?v=32"><div class="studio-page consulting">
  ${campaignHero(escape)}
  ${implementationProof()}
  ${questions()}
- ${form(escape)}</div><script defer src="/phone-number.min.js"></script><script defer src="/application.js?v=25"></script>`;
+ ${form(escape)}</div><script defer src="/phone-number.min.js"></script><script defer src="/application.js?v=27"></script>`;
   return {title: adHeadline, assessmentName, description: adIntro, html};
 }

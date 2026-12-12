@@ -12,7 +12,7 @@ const manifest = JSON.parse(generateSiteManifestWithCapabilities(site, ['static-
 const context = JSON.parse(generateContextJson(site));
 const htmlCanonical = html => html.match(/<link rel="canonical" href="([^"]+)"/)[1];
 
-for (const [alias, canonicalPath, output] of [['/web', '/', 'web/index.html'], ['/cash-flow', '/', 'cash-flow/index.html'], ['/more-clients', '/', 'more-clients/index.html']]) {
+for (const [alias, canonicalPath, output] of [['/web', '/assessment', 'web/index.html'], ['/cash-flow', '/assessment', 'cash-flow/index.html'], ['/more-clients', '/assessment', 'more-clients/index.html']]) {
   test(`${alias} alias metadata agrees with the HTML canonical and preserves its route`, () => {
     const page = site.pages.find(page => page.path === alias);
     const expected = `${settings.url}${canonicalPath}`;
@@ -27,7 +27,7 @@ for (const [alias, canonicalPath, output] of [['/web', '/', 'web/index.html'], [
 }
 
 test('ordinary pages retain their own canonical URLs in both metadata documents', () => {
-  for (const path of ['/', '/about', '/writing']) {
+  for (const path of ['/', '/about', '/writing', '/work', '/es/work']) {
     const expected = `${settings.url}${path}`;
     assert.equal(manifest.site.pages.find(page => page.path === path).canonical, expected);
     assert.equal(context.pages.find(page => page.path === path).canonical, expected);
@@ -78,11 +78,11 @@ test('public discovery lists indexable canonical pages only', () => {
 });
 
 test('the landing page identifies the assessment and its provider across campaign URLs', () => {
-  for (const route of ['/more-clients', '/web', '/cash-flow']) {
+  for (const route of ['/assessment', '/more-clients', '/web', '/cash-flow']) {
     const entities = site.pages.find(page => page.path === route).structuredData['@graph'];
     const service = entities.find(node => node['@type'] === 'Service');
     const provider = entities.find(node => node['@id'] === service.provider['@id']);
-    assert.equal(service.url, settings.url + '/');
+    assert.equal(service.url, settings.url + '/assessment');
     assert.equal(service.name, 'Free Business Growth Assessment');
     assert.equal(entities.find(node => node['@type'] === 'WebPage').mainEntity['@id'], service['@id']);
     assert.equal(provider.url, settings.url + '/about');

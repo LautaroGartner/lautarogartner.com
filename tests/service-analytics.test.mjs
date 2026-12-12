@@ -13,7 +13,7 @@ function fixture(choice, search='', navigator={}, consulting=false, pixelId='') 
   const surfaces=consulting?{'#example':example,'#transcript':example,'#example video':player,'[data-application]':application}:{'[data-contact-form]':form};
   const document={currentScript:{dataset:{measurementId:'G-ABC1234567', metaPixelId:pixelId}},documentElement:{lang:'en'},createElement:element,body:{...element(),append:node=>{if(node.src)images.push(node);}},head:{append:node=>scripts.push(node)},querySelector:selector=>surfaces[selector]??null,addEventListener:(name,handler)=>documentListeners[name]=handler,referrer:'https://chatgpt.com/',title:'Contact',cookie:''};
   const window={dispatchEvent(){},addEventListener:(name,handler)=>listeners[name]=handler};
-  vm.runInNewContext(fs.readFileSync('public/analytics.js','utf8'),{window,document,navigator,Event,location:{hostname:'www.lautarogartner.com',origin:'https://www.lautarogartner.com',pathname:consulting?'/':'/contact',search},URL,URLSearchParams,localStorage:{getItem:()=>choice ? JSON.stringify({choice,expires:Date.now()+60000}) : null}});
+  vm.runInNewContext(fs.readFileSync('public/analytics.js','utf8'),{window,document,navigator,Event,location:{hostname:'www.lautarogartner.com',origin:'https://www.lautarogartner.com',pathname:consulting?'/assessment':'/contact',search},URL,URLSearchParams,localStorage:{getItem:()=>choice ? JSON.stringify({choice,expires:Date.now()+60000}) : null}});
   return {window,images,listeners,documentListeners,formListeners,scripts,example,exampleListeners,applicationListeners};
 }
 test('accepted enquiry analytics respects consent and sends only language and an allowlisted service',()=>{
@@ -91,7 +91,7 @@ test('landing sends one Meta PageView with a clean URL only while advertising is
   assert.equal(url.origin+url.pathname,'https://www.facebook.com/tr/');
   assert.equal(url.searchParams.get('id'),'123456');
   assert.equal(url.searchParams.get('ev'),'PageView');
-  assert.equal(url.searchParams.get('dl'),'https://www.lautarogartner.com/');
+  assert.equal(url.searchParams.get('dl'),'https://www.lautarogartner.com/assessment');
   assert.match(url.searchParams.get('fbc'),/^fb\.1\.\d+\.click-123$/);
   assert.doesNotMatch(url.href,/private|email/);
   for(const blocked of [fixture('deny',params,{},true,'123456'),

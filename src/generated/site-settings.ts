@@ -1,6 +1,6 @@
 export const siteSettings = {
   "title": "Lautaro Gärtner",
-  "description": "Lautaro Gärtner offers free business growth assessments and hands-on consulting across offers, sales funnels and sales processes.",
+  "description": "Essays on technology, business and economics.",
   "url": "https://www.lautarogartner.com",
   "author": "Lautaro Gärtner",
   "authorUrl": "https://x.com/lautarogartner_",

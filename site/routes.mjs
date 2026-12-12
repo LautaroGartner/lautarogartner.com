@@ -1,4 +1,5 @@
-import {constructionPage} from './construction.mjs';
+import {themeScript, themeSwitch} from './theme.mjs';
+import {personalPages} from './personal.mjs';
 import { privacyPage } from './assessment-privacy.mjs';
 import {consultingPage, thankYouPage} from './consulting.mjs';
 import {servicePages} from './service-pages.mjs';
@@ -10,8 +11,8 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {projectMedia} from './project-media.mjs';
 // Route composition reuses the owner's copy and Paideia's server-rendered pages.
-import {generateSitePage} from '../vendor/paideia-framework/build/site-build.js';
-export function composeRoutes(site,copy,{escape:e,mailto,picture}){
+
+export function composeRoutes(site,copy,{escape:e,mailto,picture,preferences}){
  const giveawayStyles = fs.readFileSync(new URL('./giveaway-elements.css', import.meta.url), 'utf8');
  const studioStyles = fs.readFileSync(new URL('./studio-preview.css', import.meta.url), 'utf8');
  const scriptVersion=createHash('sha256').update(fs.readFileSync(new URL('../public/portfolio.js',import.meta.url),'utf8')+fs.readFileSync(new URL('../public/motion-shell.js',import.meta.url),'utf8')).digest('hex').slice(0,12);
@@ -29,7 +30,7 @@ export function composeRoutes(site,copy,{escape:e,mailto,picture}){
  const graph = (lang, route, title) => {
   const url = base + path(lang, route);
   return {'@context':'https://schema.org','@graph':[
-   {'@type':'Person','@id':personId,name:site.author,url:base+'/about',jobTitle:'Business Consultant',description:'Independent business consultant and software developer in Crespo, Argentina.',sameAs:['https://www.linkedin.com/in/lautarogartner','https://x.com/lautarogartner_']},
+   {'@type':'Person','@id':personId,name:site.author,url:base+'/about',jobTitle:'Business Consultant',description:'Independent business consultant and software developer.',sameAs:['https://www.linkedin.com/in/lautarogartner','https://x.com/lautarogartner_']},
    {'@type':'WebSite','@id':base+'/#website',url:base+'/',name:site.title,inLanguage:'en',publisher:{'@id':personId}},
    {'@type':route==='about'?'AboutPage':'WebPage','@id':url+'#webpage',url,name:title,inLanguage:lang,isPartOf:{'@id':base+'/#website'},about:{'@id':personId}}
   ]};
@@ -39,36 +40,39 @@ export function composeRoutes(site,copy,{escape:e,mailto,picture}){
  const lang = 'en';
  const c = copy.en;
  const entry=consultingPage(e);
- const funnel=page(lang,'',entry.title,entry.description,entry.html);
+ const funnel=page(lang,'assessment',entry.title,entry.description,entry.html);
+ funnel.robots = 'noindex,follow';
  funnel.seoTitle = entry.assessmentName + ' | ' + site.author;
  const assessmentId = base + '/#growth-assessment';
  const entities = funnel.structuredData['@graph'];
  entities.find(entity => entity['@type'] === 'WebPage').mainEntity = {'@id':assessmentId};
- entities.push({'@type':'Service','@id':assessmentId,url:base+'/',name:entry.assessmentName,
+ entities.push({'@type':'Service','@id':assessmentId,url:base+'/assessment',name:entry.assessmentName,
   serviceType:'Business growth assessment',description:entry.description,provider:{'@id':personId}});
  const adHeader = '<a class="skip-link" href="#content">Skip to content</a><header class="consult-header" data-studio-header><div class="audit-byline"><a href="/">Lautaro Gärtner</a></div></header>';
- const adFooter = `<footer class="audit-footer"><a href="/">Lautaro Gärtner</a>${footerScripts}</footer>`;
+ const adFooter = `<footer class="audit-footer"><a href="/">Lautaro Gärtner</a>${themeSwitch(lang)}${footerScripts}</footer>`;
  const consultingFooter = `<footer id="site-footer" class="consult-footer"><div class="consult-footer-inner">
    <strong>Lautaro Gärtner</strong><a class="consult-footer-email" href="mailto:${e(c.contact.email)}">${e(c.contact.email)}</a>
    <nav aria-label="Social links">${instagram}<a href="https://x.com/lautarogartner_" aria-label="X @lautarogartner_"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2h3.68l-8.04 9.19L24 22h-7.4l-5.8-7.58L4.17 22H.48l8.6-9.83L0 2h7.59l5.25 6.94L18.9 2Zm-1.29 18.1h2.04L6.49 3.8H4.3l13.31 16.3Z"/></svg></a></nav>
+  ${themeSwitch(lang)}
  </div>${footerScripts}</footer>`;
  funnel.headerHtml = nav(lang, '', true);
  funnel.footerHtml = consultingFooter;
  funnel.imagePath='/more-clients-social.jpg';
- pages.push(constructionPage);
+ pages.push(...personalPages({site, path, graph, escape:e, copy, preferences}), funnel);
   const thanks = page(lang,'thank-you','Thank you','Your growth guide and editable deal memo.',thankYouPage());
   thanks.headerHtml = nav(lang, 'thank-you', true);
   thanks.footerHtml = consultingFooter;
   thanks.robots = 'noindex,follow';
   pages.push(thanks);
-  const privacy = page(lang,'privacy','Assessment privacy policy','How Lautaro Gärtner handles consulting assessment requests.',`<link rel="stylesheet" href="/consulting.css?v=25">${privacyPage()}`);
+  const privacy = page(lang,'privacy','Assessment privacy policy','How Lautaro Gärtner handles consulting assessment requests.',`<link rel="stylesheet" href="/consulting.css?v=32">${privacyPage()}`);
   privacy.robots = 'noindex,follow';
   privacy.headerHtml = adHeader;
   privacy.footerHtml = adFooter;
   pages.push(privacy);
+  for (const entry of pages) entry.headerHtml = themeScript + entry.headerHtml;
   const workTitle=lang==='es'?'Trabajos':'Work';
   const work=`<div class="work-toolbar"><div role="group" aria-label="${lang==='es'?'Filtrar trabajos':'Filter work'}"><button data-work-filter="all" aria-pressed="true">${lang==='es'?'Todos':'All'}</button><button data-work-filter="published" aria-pressed="false">${lang==='es'?'Publicados':'Published'}</button><button data-work-filter="beta" aria-pressed="false">${lang==='es'?'Producto propio':'Own product'}</button></div><div role="group" aria-label="${lang==='es'?'Vista de trabajos':'Work view'}"><button data-work-view="grid" aria-pressed="true">${lang==='es'?'Grilla':'Grid'}</button><button data-work-view="list" aria-pressed="false">${lang==='es'?'Lista':'List'}</button></div></div><section class="work-index" data-work-index data-view="grid">${c.projects.map(p=>`<article class="work-card" data-category="${p.id==='filsen'?'beta':'published'}"><a href="${path(lang,'work/'+p.id)}"><figure>${picture(p,false,'(max-width: 740px) calc(100vw - 40px), 48vw')}</figure><div class="work-card-caption"><h2>${e(p.name)}</h2>${arrow}<p>${e(p.label)}</p></div></a></article>`).join('')}</section>`;
-  pages.push(page(lang,'work',workTitle,c.work.intro,head(lang,'',workTitle)+work+script));
+  pages.push(page(lang,'archive/work',workTitle,c.work.intro,head(lang,'',workTitle)+work+script));
   const services = studioServices({lang, base: route => path(lang, route), escape: e});
   pages.push(page(lang, 'services', services.title, services.description, services.html));
   pages.push(...servicePages({lang,page,head,escape:e,base:route=>path(lang,route)}));
@@ -85,8 +89,8 @@ export function composeRoutes(site,copy,{escape:e,mailto,picture}){
 </div>
 <div class="contact-field"><label for="contact-phone">${lang==='es'?'Teléfono':'Phone number'}</label><div class="phone-controls"><select id="contact-phone-country" name="phoneCountry" autocomplete="country" aria-label="${lang==='es'?'País o región del teléfono':'Phone country or region'}"><option value="">${lang==='es'?'País / región':'Country / region'}</option>${countryOptions(lang).map(country=>`<option value="${country.value}" data-calling-code="+${country.code}">${e(country.name)} (+${country.code})</option>`).join('')}</select><input id="contact-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" required></div></div>
 <div class="contact-field"><label for="contact-budget">${lang==='es'?'Presupuesto':'Budget'}</label><select id="contact-budget" name="budget" required><option value="" disabled selected>${lang==='es'?'Seleccioná una opción':'Select an option'}</option>${enquiryBudgets.map(({value, [lang]: label})=>`<option value="${value}">${e(label)}</option>`).join('')}</select></div>
-<div class="contact-trap" aria-hidden="true"><label for="contact-company">Company</label><input id="contact-company" name="company" tabindex="-1" autocomplete="off"></div><button class="round-submit enquiry-submit" type="submit" disabled>${lang==='es'?'Enviar consulta':'Send enquiry'} ${arrow}</button><p class="contact-status" role="status" aria-live="polite" tabindex="-1"></p><noscript><p>${lang==='es'?'Activá JavaScript o escribime por email.':'Enable JavaScript or email me directly.'}</p></noscript></form><aside class="enquiry-direct"><p>${lang==='es'?'¿Preferís escribir por email?':'Prefer to email me?'}</p><a href="${e(mailto(lang))}">${e(c.contact.email)}</a></aside></section><script defer src="/contact.js?v=11"></script>`;
-  pages.push(page(lang,'contact',lang==='es'?'Contacto':'Contact',c.contact.body,'<div class="route-contact" data-route="contact">'+head(lang,'',lang==='es'?'Contame tu proyecto.':'Tell me about your project.',lang==='es'?'Unas líneas sobre tu negocio y lo que necesitás para empezar.':'A few lines about your business and what you need are enough to get started.')+form+'</div>'+script));
+<div class="contact-trap" aria-hidden="true"><label for="contact-company">Company</label><input id="contact-company" name="company" tabindex="-1" autocomplete="off"></div><button class="round-submit enquiry-submit" type="submit" disabled>${lang==='es'?'Enviar consulta':'Send enquiry'} ${arrow}</button><p class="contact-status" role="status" aria-live="polite" tabindex="-1"></p><noscript><p>${lang==='es'?'Activá JavaScript o escribime por email.':'Enable JavaScript or email me directly.'}</p></noscript></form><aside class="enquiry-direct"><p>${lang==='es'?'¿Preferís escribir por email?':'Prefer to email me?'}</p><a href="${e(mailto(lang))}">${e(c.contact.email)}</a></aside></section><script defer src="/contact.js?v=12"></script>`;
+  pages.push(page(lang,'archive/contact',lang==='es'?'Contacto':'Contact',c.contact.body,'<div class="route-contact" data-route="contact">'+head(lang,'',lang==='es'?'Contame tu proyecto.':'Tell me about your project.',lang==='es'?'Unas líneas sobre tu negocio y lo que necesitás para empezar.':'A few lines about your business and what you need are enough to get started.')+form+'</div>'+script));
 
   for(const p of c.projects){
    const shots=projectMedia[p.id].map(shot=>[shot.id,shot[lang]]);
@@ -95,20 +99,11 @@ export function composeRoutes(site,copy,{escape:e,mailto,picture}){
    if(p.seoTitle) casePage.seoTitle=p.seoTitle;
    pages.push(casePage);
   }
- const about=site.pages.find(p=>p.path==='/about');
- if(about){
-  const publicBody=about.body.split('\n\n').filter(block=>!block.startsWith('The machine-readable files below')).join('\n\n');
-   const translated={...about,body:publicBody,language:lang};
-   const rendered=generateSitePage(site,translated);
-   const portrait=`<figure class="about-portrait" data-about-portrait><div class="portrait-window"><picture><source type="image/webp" srcset="${[360,640,960,1122].map(w=>`/portrait/lautaro-${w}.webp ${w}w`).join(', ')}" sizes="(max-width: 740px) calc(100vw - 40px), (max-width: 1100px) 36vw, 440px"><img src="/portrait/lautaro-640.jpg" alt="${lang==='es'?'Retrato de Lautaro Gärtner':'Portrait of Lautaro Gärtner'}" width="1122" height="1402" loading="eager" fetchpriority="high" decoding="async"></picture></div><figcaption><span>Lautaro Gärtner</span><span>Crespo, Argentina</span></figcaption></figure>`;
-   const html='<link rel="stylesheet" href="/consulting.css?v=30">'+rendered.match(/<main id="content" tabindex="-1">([\s\S]*?)<\/main>/)[1].replace(/<p class="agent-files">[\s\S]*?<\/p>/,'').replace('<div class="page-body">',`<div class="about-layout">${portrait}<div class="page-body">`)+`</div><script defer src="/about-portrait.js?v=1"></script>`;
-   pages.push({...translated,html,shell:'wide',nav:false,headerHtml:nav(lang,'about',true),footerHtml:consultingFooter,alternates:[{language:'en',path:'/about'}],structuredData:graph(lang,'about',translated.title)});
- }
  const title='Writing';
  const description='Notes on websites, software and products by Lautaro Gärtner.';
  const writing=studioWriting({lang,title,description,posts:site.posts,escape:e});
- pages.push({...page(lang,'writing',title,description,writing),footerHtml:foot(lang,{sales:false})});
+ pages.push({...page(lang,'archive/writing',title,description,writing),footerHtml:foot(lang,{sales:false})});
  const posts=site.posts.map(post=>({...post,language:lang,alternates:[{language:lang,path:'/'+post.slug}],headerHtml:nav(lang,post.slug),footerHtml:foot(lang,{sales:false,writing:true})}));
- for(const [alias,canonical]of [['/more-clients','/'],['/web','/'],['/cash-flow','/']])pages.push({...funnel,path:alias,canonicalPath:canonical,headerHtml:adHeader,footerHtml:adFooter});
+ for(const alias of ['/more-clients','/web','/cash-flow'])pages.push({...funnel,path:alias,canonicalPath:'/assessment',headerHtml:adHeader,footerHtml:adFooter});
  return {...site,styles:site.styles+'\n'+studioStyles+'\n'+giveawayStyles,headerHtml:nav('en','writing'),footerHtml:foot('en',{sales:false,writing:true}),pages,posts};
 }

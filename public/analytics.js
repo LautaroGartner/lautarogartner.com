@@ -9,16 +9,16 @@
  const labels=es?{
   settings:'Privacidad y preferencias', intro:'Vos decidís qué permisos dar. Guardamos tus preferencias únicamente en este navegador.',
   necessary:'Necesarias', analytics:'Analítica', advertising:'Publicidad',
-  note:'La analítica mide las visitas. La publicidad permite informar a Meta las visitas a la página de inicio y las consultas enviadas. Ambas están activadas de forma predeterminada, salvo que vos o tu navegador indiquen lo contrario.',
+  note:'La analítica mide las visitas. La publicidad permite informar a Meta las visitas a la página de consultoría y las consultas enviadas. Ambas están activadas de forma predeterminada, salvo que vos o tu navegador indiquen lo contrario.',
   preview:'Google Analytics está desactivado en esta vista.', details:'Datos del formulario',
-  form:'Uso los datos del formulario para evaluar tu consulta y contactarte por tu proyecto. Las preferencias de cookies son independientes del envío de la consulta.',
+  form:'Uso tus datos para responderte. Podés enviar el mensaje aunque rechaces las cookies opcionales.',
   deny:'Solo necesarias', save:'Guardar',
  }:{
   settings:'Privacy and preferences', intro:'You choose which permissions to give. Your preferences are saved only in this browser.',
   necessary:'Necessary', analytics:'Analytics', advertising:'Advertising',
   note:'Analytics measures visits. Advertising lets me report landing page visits and completed enquiries to Meta. Both are on by default unless you or your browser opt out.',
   preview:'Google Analytics is off in this view.', details:'Form data',
-  form:'I use the information you submit to review your enquiry and get in touch about your project. Cookie preferences are separate from submitting the form.',
+  form:'I use your details to reply. You can send a message without accepting optional cookies.',
   deny:'Necessary only', save:'Save',
  };
  let enabled=false,loaded=false,pageTracked=false;
@@ -36,11 +36,11 @@
   return !saved;
  };
  function sendLandingView(){
-  if(landingViewSent || !publicHost || location.pathname!=='/' || !/^\d{5,25}$/.test(pixelId||'') || !document.querySelector('[data-application]'))return;
+  if(landingViewSent || !publicHost || !/^\/assessment\/?$/.test(location.pathname) || !/^\d{5,25}$/.test(pixelId||'') || !document.querySelector('[data-application]'))return;
   const endpoint=new URL('https://www.facebook.com/tr/');
   endpoint.searchParams.set('id',pixelId);
   endpoint.searchParams.set('ev','PageView');
-  endpoint.searchParams.set('dl',location.origin+'/');
+  endpoint.searchParams.set('dl',location.origin+'/assessment');
   endpoint.searchParams.set('noscript','1');
   const clickId=new URLSearchParams(location.search).get('fbclid');
   if(clickId && /^[\w-]{1,400}$/.test(clickId))endpoint.searchParams.set('fbc','fb.1.'+Date.now()+'.'+clickId);
@@ -77,7 +77,7 @@
   <button type="button" class="data-settings-toggle" aria-label="${labels.settings}" aria-controls="analytics-preferences" aria-expanded="false">
    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-5 1v4"/></svg>
   </button>`;
- const settingsHost=document.querySelector('main + .consult-footer')?.previousElementSibling || document.body;
+ const settingsHost=document.querySelector('[data-privacy-controls]') || document.querySelector('main + .consult-footer')?.previousElementSibling || document.body;
  settingsHost.append(preferences);
  const panel=preferences.querySelector('.data-settings-panel');
  const settings=preferences.querySelector('.data-settings-toggle');
@@ -151,7 +151,7 @@
  document.addEventListener('pointerdown',event=>{if(!panel.hidden&&!preferences.contains(event.target))setPanel(false);});
  document.addEventListener('click',event=>{
   const link=event.target.closest('a[href]');
-  if(link?.origin===location.origin&&/^(\/es)?\/contact\/?$/.test(link.pathname))trackStep('enquiry_click');
+  if(link?.origin===location.origin&&/^(\/es)?\/(contact|work)\/?$/.test(link.pathname))trackStep('enquiry_click');
  },true);
  const application=document.querySelector('[data-application]');
  if(application){

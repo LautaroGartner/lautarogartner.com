@@ -30,15 +30,33 @@ export function createEnquiryHandler({env=process.env, request=fetch, now=Date.n
    body=JSON.parse(raw);
   } catch {return res.status(400).json({error:'validation'});}
   if (!body || typeof body!=='object' || Array.isArray(body) || !validToken(body.token,secret,time)) return res.status(400).json({error:'token'});
-  const {name,organization='',service,email,phone,phoneCountry='',project,website='',budget,company='',language}=body;
-  if (typeof phone!=='string' || !phone.trim() || phone.length>40 || !enquiryBudgets.some(option=>option.value===budget)) return res.status(400).json({error:'validation'});
-  if (typeof name!=='string' || !name.trim() || name.length>120 || (phoneCountry!=='' && !isPhoneCountry(phoneCountry)) || typeof organization!=='string' || organization.length>160 || !enquiryServices.some(option=>option.value===service) || typeof email!=='string' || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || /[\r\n]/.test(email) || typeof project!=='string' || project.trim().length<10 || project.length>4000 || typeof website!=='string' || website.length>2048 || company!=='' || !['en','es'].includes(language)) return res.status(400).json({error:'validation'});
+  const {kind, name, email, project, company='', language} = body;
+  const personal = kind === 'work' || kind === 'contact';
+  if ((kind !== undefined && !personal) || company !== '' || !['en','es'].includes(language) ||
+      typeof name !== 'string' || !name.trim() || name.length > 120 ||
+      typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || /[\r\n]/.test(email) ||
+      typeof project !== 'string' || project.trim().length < (personal ? 1 : 10) || project.length > (personal ? 3000 : 4000)) {
+    return res.status(400).json({error:'validation'});
+  }
+  const message = {name, email, project, language, kind};
+  if (!personal) {
+    const {organization='', service, phone, phoneCountry='', website='', budget} = body;
+    if (typeof phone !== 'string' || !phone.trim() || phone.length > 40 ||
+        (phoneCountry !== '' && !isPhoneCountry(phoneCountry)) ||
+        typeof organization !== 'string' || organization.length > 160 ||
+        typeof website !== 'string' || website.length > 2048 ||
+        !enquiryServices.some(option => option.value === service) ||
+        !enquiryBudgets.some(option => option.value === budget)) {
+      return res.status(400).json({error:'validation'});
+    }
+    Object.assign(message, {organization, service, phone, phoneCountry, website, budget});
+  }
   const nonce=body.token.split('.')[1];
   try {
    const response=await request('https://api.resend.com/emails', {
     method:'POST', signal:AbortSignal.timeout(10000),
     headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`, 'Content-Type':'application/json', 'Idempotency-Key':`enquiry/${nonce}`},
-    body:JSON.stringify({from:env.ENQUIRY_FROM,to:[RECIPIENT],reply_to:email.trim(),subject:language==='es'?'Consulta web — lautarogartner.com':'Website enquiry — lautarogartner.com',...enquiryEmail({name, organization, service, email, phone, phoneCountry, project, website, budget, language})})
+    body:JSON.stringify({from:env.ENQUIRY_FROM,to:[RECIPIENT],reply_to:email.trim(),subject:language==='es'?'Consulta web — lautarogartner.com':'Website enquiry — lautarogartner.com',...enquiryEmail(message)})
    });
    const receipt=await response.json();
    if (!response.ok || typeof receipt.id!=='string' || !receipt.id) return res.status(502).json({error:'delivery'});

@@ -9,16 +9,21 @@ const posts=allPosts.filter(p=>p.status==='published').sort((a,b)=>b.publishedAt
 const about=JSON.parse(fs.readFileSync('content/pages/about.json'));
 const site=createSite(settings,posts,[about]);
 const htmlFor=path=>generateSitePage(site,site.pages.find(p=>p.path===path));
-test('retired Spanish routes have no redirects to archived material',()=>{
+test('Spanish personal pages link only to their public counterparts',()=>{
  const redirects=JSON.parse(fs.readFileSync('vercel.json')).redirects;
- assert.ok(redirects.every(rule => rule.destination === '/'));
+ assert.ok(redirects.every(rule => rule.destination === '/assessment'));
  for(const page of [...site.pages,...site.posts]){
+  if (page.alternates?.some(link => link.language === 'es')) {
+    assert.ok(page.alternates.some(link=>link.language===page.language && link.path===page.path));
+    assert.ok(page.alternates.every(link=>!link.path.includes('/archive')));
+    continue;
+  }
   assert.equal(page.language,'en');
   assert.doesNotMatch(page.headerHtml,/data-language=|hreflang="es"/);
  }
- for(const path of ['es','web/es','demo/cotizador']) assert.ok(!fs.existsSync(`dist/${path}/index.html`),path);
+ for(const path of ['es/archive','web/es','demo/cotizador']) assert.ok(!fs.existsSync(`dist/${path}/index.html`),path);
  assert.match(htmlFor('/services/contact-form-repair'),/USD 100/);
- assert.match(htmlFor('/work'),/Own product · Beta/);
+ assert.match(htmlFor('/archive/work'),/Own product · Beta/);
 });
 for(const route of ['/web','/cash-flow','/more-clients']){
  test(route+' shows the consulting offer, worked example and application',()=>{
@@ -54,7 +59,7 @@ for(const route of ['/web','/cash-flow','/more-clients']){
   assert.ok(html.indexOf('id="example"')<html.indexOf('id="discuss"'));
   assert.doesNotMatch(page.html,/commission|outsourced closer|giveaway.lautarogartner.com/i);
   assert.doesNotMatch(page.headerHtml + page.footerHtml, /<nav\b|data-menu-open|instagram/i);
-  if(page.canonicalPath==='/'){
+  if(page.canonicalPath==='/assessment'){
     assert.match(page.html.replace(/<\/?span\b[^>]*>/g, ''), /<h1>Find out what’s costing you new customers\.<\/h1>/);
     assert.ok(page.html.includes('href="/about"'));
     assert.ok(page.html.indexOf('id="implementation-title"') < page.html.indexOf('id="discuss"'));
@@ -70,13 +75,13 @@ for(const route of ['/web','/cash-flow','/more-clients']){
 }
 test('all original posts retain source metadata and output URLs; drafts absent',()=>{
  const originalSlugs=['agent-readable-web','building-paideia','framework-becomes-a-tool','generated-systems-should-explain-themselves','why-ai-agents-need-observable-runtime-receipts'];
- const originals=posts.filter(p=>originalSlugs.includes(p.slug));assert.equal(originals.length,5);const index=htmlFor('/writing');
+ const originals=posts.filter(p=>originalSlugs.includes(p.slug));assert.equal(originals.length,5);const index=htmlFor('/archive/writing');
  for(const p of originals){assert.ok(index.includes(`href="/${p.slug}"`));assert.ok(fs.existsSync(`dist/${p.slug}/index.html`));const h=generatePostPage(site,p);assert.ok(h.includes(escape(p.title)));assert.ok(h.includes(p.publishedAt));assert.ok(h.includes(`https://www.lautarogartner.com/${p.slug}`));}
  for(const p of allPosts.filter(p=>p.status==='draft')) assert.ok(!fs.existsSync(`dist/${p.slug}/index.html`));
  const compiled=fs.readFileSync('src/generated/content.ts','utf8');assert.doesNotMatch(compiled,/"status": "draft"/);
 });
 test('URLs, redirects, admin and public artifacts preserved',()=>{
- const config=JSON.parse(fs.readFileSync('vercel.json'));assert.ok(config.redirects.some(r=>r.source==='/more-clients'&&r.destination==='/'));assert.ok(config.rewrites.some(r=>r.source==='/admin'));
+ const config=JSON.parse(fs.readFileSync('vercel.json'));assert.ok(config.redirects.some(r=>r.source==='/more-clients'&&r.destination==='/assessment'));assert.ok(config.rewrites.some(r=>r.source==='/admin'));
  for(const file of ['index.html','web/index.html','about/index.html','writing/index.html','admin/index.html','robots.txt','sitemap.xml','favicon.svg','context.json','runtime.json','system.json','llms.txt','work/social.jpg']) assert.ok(fs.existsSync(`dist/${file}`),file);
  const sitemap=fs.readFileSync('dist/sitemap.xml','utf8');assert.doesNotMatch(sitemap,/\/admin|\/api/);
 });
@@ -84,15 +89,15 @@ test('escaping and localized mailto preserve data without injecting markup',()=>
  assert.equal(escape('<img src="x">&\''),'&lt;img src=&quot;x&quot;&gt;&amp;&#39;');
  const params=new URL(mailto('es')).searchParams;assert.equal(params.get('subject'),'Mejorar el flujo de consultas');assert.ok(params.get('body').includes('\n\nURL de la página:\n'));assert.doesNotMatch(mailto('en'),/\s/);
  const evil=createSite({...settings,title:'<script>alert(1)</script>',author:'"<bad>'},[{...posts[0],language:'en',title:'<img src=x onerror=alert(1)>',slug:'safe-post'}],[about]);
- const html=generateSitePage(evil,evil.pages.find(p=>p.path==='/writing'));assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));assert.ok(!html.includes('<img src=x onerror'));
+ const html=generateSitePage(evil,evil.pages.find(p=>p.path==='/archive/writing'));assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));assert.ok(!html.includes('<img src=x onerror'));
 });
 test('admin previews use the shared presentation and preserve editable markdown',()=>{
- const edited={...about,body:'Preview-only body.\n\n## A heading'};const previewSite=createSite(settings,posts,[edited]);const html=generateSitePage(previewSite,edited);assert.ok(html.includes('Preview-only body.'));assert.ok(html.includes('portfolio-header'));assert.ok(html.includes('<h2>A heading</h2>'));
+ const edited={...about,body:'Preview-only body.\n\n## A heading'};const previewSite=createSite(settings,posts,[edited]);const html=generateSitePage(previewSite,previewSite.pages.find(page=>page.path==='/about'));assert.ok(html.includes('Preview-only body.'));assert.ok(html.includes('class="mast"'));assert.ok(html.includes('<h2>A heading</h2>'));
  const h=generateSitePage({title:'Fallback',description:'Fallback',posts:[],pages:[]},{path:'/plain',title:'Plain',body:'<script>bad</script>'});assert.ok(h.includes('&lt;script&gt;bad&lt;/script&gt;'));assert.ok(!h.includes('portfolio-header'));
 });
-test('duplicate commercial routes share home canonicals and are omitted from sitemap',()=>{
- assert.match(htmlFor('/web'),/<link rel="canonical" href="https:\/\/www.lautarogartner.com\/">/);
- assert.equal(htmlFor('/cash-flow').match(/<link rel="canonical"[^>]+>/)[0], htmlFor('/').match(/<link rel="canonical"[^>]+>/)[0]);
+test('duplicate commercial routes share the assessment canonical and are omitted from sitemap',()=>{
+ assert.match(htmlFor('/web'),/<link rel="canonical" href="https:\/\/www.lautarogartner.com\/assessment">/);
+ assert.equal(htmlFor('/cash-flow').match(/<link rel="canonical"[^>]+>/)[0], htmlFor('/assessment').match(/<link rel="canonical"[^>]+>/)[0]);
  const sitemap=fs.readFileSync('dist/sitemap.xml','utf8');assert.ok(!sitemap.includes('<loc>https://www.lautarogartner.com/web'));
 });
 test('draft exclusion is enforced by the content compiler with an actual draft fixture',async()=>{
@@ -107,7 +112,7 @@ test('draft exclusion is enforced by the content compiler with an actual draft f
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 });
 test('every local asset and anchor in generated commercial pages resolves',()=>{
- for(const page of site.pages.filter(p=>['/','/more-clients','/web','/cash-flow'].includes(p.path))){
+ for(const page of site.pages.filter(p=>['/','/work','/es/work','/assessment','/more-clients','/web','/cash-flow'].includes(p.path))){
   const html=generateSitePage(site,page);
   for(const m of html.matchAll(/(?:src|href)="(\/[^"?#]*)(?:#([^"]+))?"/g)){
    const pathname=m[1],anchor=m[2];const target= /\.[a-z0-9]+$/i.test(pathname)?`dist${pathname}`:pathname==='/'?'dist/index.html':`dist${pathname}/index.html`;

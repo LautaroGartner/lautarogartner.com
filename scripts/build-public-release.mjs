@@ -7,17 +7,21 @@ import { generateSitemapXml, generateContextJson, generateNotFoundPage } from '.
 
 const output = 'release';
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
-const site = createSite(readJson('content/site.json'), [], [readJson('content/pages/about.json')]);
-site.description = site.pages.find(page => page.path === '/').description;
-const about = site.pages.find(page => page.path === '/about');
-const routes = ['/', '/privacy', '/thank-you'];
+const site = createSite(readJson('content/site.json'), [], [readJson('content/pages/about.json'), readJson('content/pages/about-es.json')]);
+const home = site.pages.find(page => page.path === '/');
+const routes = [
+  '/', '/writing', '/projects', '/about', '/contact',
+  '/es', '/es/writing', '/es/projects', '/es/about', '/es/contact',
+  '/work', '/es/work', '/assessment', '/privacy', '/thank-you'
+];
 site.pages = routes.map(route => {
   const page = site.pages.find(entry => entry.path === route);
   if (!page) throw new Error('Missing required route ' + route);
   return page;
 });
-site.headerHtml = about.headerHtml;
-site.footerHtml = about.footerHtml;
+site.styles = home.styles;
+site.headerHtml = home.headerHtml;
+site.footerHtml = home.footerHtml;
 
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output);
@@ -28,8 +32,8 @@ function publish(file) {
 }
 for (const { path: route } of site.pages) publish(path.join(route.slice(1), 'index.html'));
 for (const file of [
-  'admin', 'analytics.js', 'application.js', 'phone-number.min.js', 'portfolio.js', 'motion-shell.js',
-  'about-portrait.js', 'portrait', 'fonts', 'construction.css', 'consulting.css', 'more-clients-social.jpg',
+  'admin', 'analytics.js', 'contact.js', 'application.js', 'phone-number.min.js', 'portfolio.js', 'motion-shell.js',
+  'portrait', 'fonts', 'essay-covers', 'filsen.svg', 'consulting.css', 'more-clients-social.jpg',
   'favicon.svg', 'favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png',
   'icon-512.png', 'site.webmanifest', 'robots.txt'
 ]) publish(file);

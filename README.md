@@ -15,9 +15,11 @@ Assessment submissions appear in the private admin under **Leads** (`/admin/?vie
 
 ## Publishing
 
-Vercel serves the allowlisted `release/` directory produced by `npm run build`. The public site consists of the assessment and About, plus the privacy and confirmation pages. Historical articles, portfolio pages, demos and their assets are kept in the source and intermediate `dist/` editor build. They are excluded from the deployed directory, sitemap and crawler summaries.
+Vercel serves the allowlisted `release/` directory produced by `npm run build`. The homepage, Writing, Projects, About, Work and Contact are available in English and under `/es`. Work and Contact post directly to `/api/enquiry`. The previous English assessment remains at `/assessment` for old campaign links. It, `/privacy` and `/thank-you` are excluded from search. `/more-clients` redirects to `/assessment`.
 
-Posts are JSON documents in `content/posts`. The admin commits edits through GitHub's Contents API. A `draft` is committed but excluded from the public build; `published` is included on the next Vercel deployment.
+Publish essays on [Substack](https://lautarogartner.substack.com). Add an entry to the top of `content/essays.json` with its number, local publication date in Argentina, title, slug, painting credit and summaries in both languages. Save the original cover as `public/essay-covers/<slug>.webp` (800px wide). The page crops it using CSS. Both homepages show the first three entries. The writing pages list all entries and link to the full Substack archive. Readers finish signup on Substack.
+
+Historical posts, portfolio pages and demos stay in the intermediate `dist/` build. The editor still compiles published articles and excludes drafts. These articles do not enter the public release.
 
 Copy `.env.example` to `.env.local` and configure the values in Vercel. Generate `SESSION_SECRET` with `openssl rand -base64 48`.
 
@@ -33,9 +35,9 @@ Create a new GitHub repository named `lautarogartner.com`, push this project, im
 
 The public website remains static Paideia HTML. React/Vite is only the admin.
 
-- The public site is English only. Edit the consulting offer and website video script in `site/consulting.mjs`. English portfolio material lives in `content/portfolio/copy.json`. The build omits archived translations. Former Spanish URLs redirect to their English equivalents through `vercel.json`.
-- `site/presentation.mjs` and `site/routes.mjs` compose the public routes, navigation, contact URLs and writing index.
-- `content/pages/about.json` and `content/posts/*.json` remain editable in the existing admin. Draft filtering and saves are unchanged. `/writing` is derived from published posts. The commercial pages are **not editable in the admin**; their previous markdown sources are preserved in `docs/original`, rather than exposing controls that cannot save the new composition. The contextual admin shortcut opens the admin without a false post target on commercial routes.
+- `site/personal.mjs` and `site/personal.css` render the personal pages. Edit the consulting offer in `site/consulting.mjs`.
+- `site/presentation.mjs` and `site/routes.mjs` compose the routes. The public allowlist lives in `scripts/build-public-release.mjs`.
+- `content/pages/about.json` and `content/pages/about-es.json` hold the English and Spanish biographies.
 - `api/preview.mjs` uses the same shared presentation for editable About/articles; authentication, CSRF and save APIs are unchanged. This route was covered by renderer tests, not a real production authenticated session. The iframe inherits the current preview host so local assets do not point to unpublished production paths.
 - `public/work` contains local optimized captures and the original 1200×630 social composition. Asset provenance is in `docs/assets-manifest.json`; copy/evidence limits are in `docs/content-evidence.md`.
 - The minimal vendor extension adds optional localized header/footer HTML, SEO title, social image, canonical path and alternate language links. Existing pages without these fields retain the default renderer. The site supplies its own content, styles and chrome; no framework migration.
@@ -52,6 +54,6 @@ npm run inspect
 npm start
 ```
 
-The built preview normally runs at http://localhost:3000. Check `/`, `/more-clients`, `/#discuss`, and `/writing`. The standalone Paideia runtime serves static pages. Test hosting redirects with a Vercel-compatible server.
+The built preview normally runs at http://localhost:3000. Check `/`, `/es`, `/work`, `/es/contact`, `/assessment#discuss` and `/writing`. The standalone Paideia runtime serves static pages. Test hosting redirects with a Vercel-compatible server.
 
 Detailed results, laboratory reports, screenshots and verification limits: `docs/qa/verification.md`.

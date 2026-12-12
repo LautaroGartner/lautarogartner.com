@@ -199,7 +199,6 @@
   min-height:46px; padding:10px 22px; border:1px solid #262032; border-radius:999px;
   background:#aeabfa; color:#17131f; font:700 15px/1.3 Manrope,Arial,sans-serif; cursor:pointer;
 }
-.consult-submit span:last-child {font-size:20px; font-weight:500;}
 .consulting .consult-submit:is(:hover,:focus-visible) { background:#c8c2ff; }
 .consulting .consult-submit:disabled {opacity:.6;}
 .app-picker { position: relative; }
@@ -355,15 +354,18 @@
 .consult-footer .footer-instagram svg { width: 18px; height: 18px; transition: transform .18s ease; }
 .consult-footer .footer-instagram:is(:hover, :focus-visible) svg { transform: translateY(-1px) scale(1.06); }
 
-/* The privacy control follows the viewport until it reaches the end of main. */
+/* Keep the privacy button out of the reading column on narrow screens. */
 main > .data-settings {
   position: sticky;
   width: max-content;
-  margin: -44px 0 12px max(24px, env(safe-area-inset-left));
+  margin: 0 0 12px max(24px, env(safe-area-inset-left));
 }
 @media (max-width: 720px) {
   .consult-footer-inner { width: calc(100% - 40px); padding-top: 8px; }
-  main > .data-settings { margin: -40px 0 12px max(16px, env(safe-area-inset-left)); }
+  main > .data-settings { margin-left: max(16px, env(safe-area-inset-left)); }
+}
+@media (max-width: 1150px) {
+  main > .data-settings { position: relative; inset: auto; }
 }
 @media (max-width: 360px) {
   .consult-footer-email { font-size: 13px; }
@@ -447,3 +449,53 @@ main > .data-settings {
   display: block;
   scroll-margin-top: 96px;
 }
+
+.consult-footer-inner .theme-switch { grid-column: 2; grid-row: 1; justify-self: end; }
+.consult-footer-inner > strong { grid-column: 1; }
+.consult-footer-inner nav { justify-self: end; }
+@media (max-width: 460px) {
+  .consult-footer-inner .theme-switch { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-top: 8px; }
+  .consult-footer-inner > strong { grid-column: 1 / -1; }
+  .audit-footer { flex-wrap: wrap; }
+}
+:root[data-theme="dark"]:has([data-studio-header]) {
+  color-scheme: dark;
+  --bg: #151517;
+  --text: #f5f4f2;
+  --muted: #bec2c6;
+  --accent: #c2b8ff;
+  --line: #47454f;
+  --soft: #292833;
+}
+[data-theme="dark"] .studio-page { --studio-lavender: #24232c; }
+[data-theme="dark"] .consult-hero { background: linear-gradient(var(--bg) 65%, var(--studio-lavender)); }
+[data-theme="dark"] .consult-hero .hero-edge-motion { opacity: .3; }
+[data-theme="dark"] .consulting .copy-accent { background: none; }
+[data-theme="dark"] .giveaway-navigation .l-header :is(.c-btn, .name-letter, .lautaro-wordmark) {
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-theme="dark"] .giveaway-navigation .l-header .c-btn__line-bottom,
+[data-theme="dark"] .giveaway-navigation .l-header .c-btn__line-top { background: var(--text); }
+[data-theme="dark"] .giveaway-navigation .l-nav::before { background: rgb(21 21 23 / 90%); }
+[data-theme="dark"] .giveaway-navigation .l-nav__link { color: var(--text); }
+[data-theme="dark"] .giveaway-navigation .l-nav__link:hover { color: var(--accent); }
+[data-theme="dark"] .giveaway-navigation .l-header::before,
+[data-theme="dark"] .giveaway-navigation .l-header .c-btn::before { background: rgb(21 21 23 / 70%); }
+[data-theme="dark"] .consult-footer { color: var(--text); background: var(--bg); }
+[data-theme="dark"] :is(.audit-walkthrough, .enquiry-card, .assessment-policy, .policy-head, .thank-you [data-first-move]) {
+  background: var(--soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+[data-theme="dark"] .standalone-policy { color: var(--text); }
+[data-theme="dark"] .policy-head button { color: var(--accent); }
+[data-theme="dark"] .consulting .contact-field :is(input:not([type=tel]), select, .consult-phone, .picker-menu) {
+  color-scheme: dark;
+  color: var(--text);
+  background-color: var(--bg);
+  border-color: #797681;
+}
+[data-theme="dark"] .consulting .contact-field select { appearance: auto; background-image: none; }
+[data-theme="dark"] .app-picker [role=option]:is(:hover,[data-active]) { background: var(--soft); }

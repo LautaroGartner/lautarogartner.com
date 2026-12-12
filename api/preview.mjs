@@ -38,7 +38,7 @@ export default async function handler(req, res) {
 
     let html = item.kind === "post"
       ? generatePostPage(site, site.posts.find(post => post.slug === previewItem.slug) ?? previewItem)
-      : generateSitePage(site, previewItem);
+      : generateSitePage(site, site.pages.find(page => page.path === previewItem.path) ?? previewItem);
 
     html = html
       .replace(/\s*<script defer data-website-id="dfid_TicEthGphV3CzxqMiE8Oq" data-domain="www\.lautarogartner\.com" src="https:\/\/datafa\.st\/js\/script\.js"><\/script>/, "");

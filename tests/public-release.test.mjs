@@ -3,22 +3,97 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-test('production publishes the construction sign, supporting pages and the admin shell', () => {
-  const {outputDirectory} = JSON.parse(fs.readFileSync('vercel.json'));
-  const files = fs.readdirSync(outputDirectory, {recursive:true});
+const {outputDirectory, redirects} = JSON.parse(fs.readFileSync('vercel.json'));
+const files = fs.readdirSync(outputDirectory, {recursive:true});
+const read = file => fs.readFileSync(path.join(outputDirectory,file), 'utf8');
+const personal = ['/','/writing','/projects','/about','/contact','/es','/es/writing','/es/projects','/es/about','/es/contact','/work','/es/work'];
+const visible = personal;
+const routes = [...visible,'/assessment','/privacy','/thank-you'];
+const htmlFile = route => path.join(route.slice(1), 'index.html');
+
+test('only personal pages, the consulting funnel, support pages and admin ship', () => {
   const pages = files.filter(file => file.endsWith('.html')).sort();
-  assert.deepEqual(pages, ['404.html','admin/index.html','index.html','privacy/index.html','thank-you/index.html']);
-  for (const file of files) assert.doesNotMatch(file, /^(work|services|articles|social|downloads|writing|demo)(\/|$)/);
-  const read = file => fs.readFileSync(path.join(outputDirectory,file), 'utf8');
-  for (const page of pages.filter(page => !page.startsWith('admin/'))) {
-    assert.doesNotMatch(read(page), /(?:href|src)="\/(?:work|writing|services|demo|contact|es)(?:\/|")/);
+  assert.deepEqual(pages, ['404.html','admin/index.html',...routes.map(htmlFile)].sort());
+  for (const file of files) {
+    assert.doesNotMatch(file, /^(archive|services|articles|social|downloads|demo)(\/|$)/);
+    if (file.startsWith('work/')) assert.equal(file,'work/index.html');
   }
-  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1]).pathname), ['/']);
-  assert.deepEqual(JSON.parse(read('context.json')).pages.map(page=>page.path), ['/']);
-  assert.doesNotMatch(read('llms.txt'), /\/work\/|\/writing|\/services|\/thank-you/);
-  assert.match(read('index.html'), /Under construction/);
-  assert.match(read('index.html'), /We’re building<br>something great/);
-  assert.doesNotMatch(read('index.html'), /data-application|Free Business Growth Assessment/);
-  assert.ok(files.includes('construction.css'));
-  for (const route of ['privacy','thank-you']) assert.match(read(route+'/index.html'), /name="robots" content="noindex,follow"/);
+  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1]).pathname), visible);
+  assert.deepEqual(JSON.parse(read('context.json')).pages.map(page=>page.path), visible);
+  assert.doesNotMatch(read('llms.txt'), /\/archive|\/services|\/thank-you|\/privacy/);
+  for (const route of ['/assessment','/privacy','/thank-you']) assert.match(read(htmlFile(route)), /name="robots" content="noindex,follow"/);
+  assert.ok(!redirects.some(rule=>routes.includes(rule.source)));
+  assert.ok(redirects.some(rule=>rule.source==='/more-clients' && rule.destination==='/assessment'));
+});
+
+test('release navigation, anchors and assets resolve within the allowlist', () => {
+  for (const file of [...routes.map(htmlFile),'404.html']) {
+    const html = read(file);
+    for (const [,link] of html.matchAll(/(?:href|src)="([/#][^"]*)"/g)) {
+      const {pathname,hash} = new URL(link,'https://www.lautarogartner.com/');
+      const target = link.startsWith('#') ? file : path.extname(pathname) ? pathname.slice(1) : htmlFile(pathname);
+      assert.ok(files.includes(target),file+' → '+link);
+      if (hash) assert.ok(read(target).includes('id="'+hash.slice(1)+'"'), file+' → '+link);
+    }
+  }
+});
+
+test('personal pages have localized navigation, real essays and a Substack signup', () => {
+  const essays = JSON.parse(fs.readFileSync('content/essays.json'));
+  assert.ok(essays.length >= 5);
+  assert.equal(new Set(essays.map(essay=>essay.slug)).size, essays.length);
+  for (const route of personal) {
+    const html = read(htmlFile(route));
+    assert.ok(html.includes('<html lang="'+(route.startsWith('/es')?'es':'en')+'">'));
+    assert.equal((html.match(/<h1\b/g)||[]).length,1);
+    assert.equal((html.match(/rel="alternate" hreflang=/g)||[]).length,2);
+    assert.doesNotMatch(html, /Under construction|data-application|motion-shell\.js|route-boot\.js/);
+    if (['/', '/es', '/writing', '/es/writing'].includes(route)) {
+      const expected = route.endsWith('writing') ? essays : essays.slice(0,3);
+      assert.deepEqual([...html.matchAll(/href="https:\/\/lautarogartner\.substack\.com\/p\/([^"]+)"/g)].map(m=>m[1]),expected.map(item=>item.slug));
+      assert.deepEqual([...html.matchAll(/src="\/essay-covers\/([^"]+)\.webp"/g)].map(m=>m[1]),expected.map(item=>item.slug));
+      for (const essay of expected) assert.ok(html.includes(essay.painting));
+      assert.match(html,/form action="https:\/\/lautarogartner.substack.com\/subscribe" method="get"/);
+      assert.match(html,/type="email" name="email" required/);
+    }
+  }
+  assert.match(read('index.html'), /Building things\. Thinking out loud\./);
+  assert.match(read('index.html'), /href="\/work"/);
+  assert.match(read('assessment/index.html'), /id="discuss" tabindex="-1" data-application/);
+});
+
+test('every public page offers the same three themes before any explicit preference', () => {
+  for (const file of [...routes.map(htmlFile),'404.html']) {
+    const html = read(file);
+    assert.deepEqual([...html.matchAll(/name="theme" value="([^"]+)"/g)].map(m=>m[1]), ['system','light','dark'], file);
+    assert.match(html, /value="system"[^>]+ checked>/);
+    assert.ok(html.indexOf("matchMedia('(prefers-color-scheme: dark)')") < html.indexOf('<header'));
+    assert.doesNotMatch(html.split('<body>')[1], /[→↗]|class="arrow"/);
+  }
+});
+
+test('bios and homepages stay personal in both languages', () => {
+  for (const route of ['/','/es','/about','/es/about']) {
+    assert.doesNotMatch(read(htmlFile(route)), /hospitality|hoteler[ií]a|filsen/i);
+  }
+  for (const route of ['/projects','/es/projects']) {
+    assert.equal(read(htmlFile(route)).match(/href="https:\/\/filsen.com.ar\/"/g)?.length, 1);
+  }
+});
+
+test('work and contact offer one short form and a direct email address in each language', () => {
+  for (const prefix of ['', '/es']) {
+    assert.ok(read(htmlFile(prefix || '/')).includes('href="' + prefix + '/work"'));
+    for (const route of ['work', 'contact']) {
+      const html = read(htmlFile(prefix + '/' + route));
+      const form = html.match(/<form data-contact-form[^>]*>[\s\S]*?<\/form>/)[0];
+      assert.ok(form.includes('data-kind="' + route + '"'));
+      assert.ok(form.includes('data-contact-language="' + (prefix ? 'es' : 'en') + '"'));
+      assert.match(form, /method="post" action="\/api\/enquiry"/);
+      assert.deepEqual([...form.matchAll(/name="(\w+)"[^>]* required/g)].map(m => m[1]), ['name','email','project']);
+      assert.match(form, /href="mailto:/);
+      assert.match(html, /src="\/contact\.js/);
+      assert.doesNotMatch(html, /data-application|growth assessment|evaluación gratuita|name="phone"|name="budget"/i);
+    }
+  }
 });

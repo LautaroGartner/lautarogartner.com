@@ -1,0 +1,12 @@
+{
+  "kind": "page",
+  "slug": "about-es",
+  "path": "/es/about",
+  "title": "Sobre mí",
+  "description": "Lautaro Gärtner escribe sobre tecnología, negocios y economía.",
+  "body": "Soy Lautaro Gärtner. Buena parte de lo que [escribo](/es/writing) acá nace de las dudas que me surgen cuando trabajo en mis proyectos.\n\nÚltimamente le vengo dando vueltas a [una pregunta](https://lautarogartner.substack.com/p/the-cost-of-being-unknown). Si cada vez es más fácil hacer algo, ¿por qué sigue costando tanto que la gente se entere de que existe?\n\nSi querés charlar, [escribime](/es/contact).",
+  "nav": true,
+  "tokenSummary": "Lautaro Gärtner escribe sobre tecnología, negocios y economía.",
+  "seoTitle": "Sobre mí | Lautaro Gärtner",
+  "language": "es"
+}

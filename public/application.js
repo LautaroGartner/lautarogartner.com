@@ -92,7 +92,8 @@
     });
     policy.addEventListener('close', () => policyLink.focus({preventScroll:true}));
   }
-  const source = ['/cash-flow', '/more-clients'].includes(location.pathname.replace(/\/$/, '')) ? '/more-clients' : '/';
+  const path = location.pathname.replace(/\/$/, '');
+  const source = path === '/assessment' ? path : ['/cash-flow', '/more-clients'].includes(path) ? '/more-clients' : '/';
   const params = new URLSearchParams(location.search);
   const campaign = {};
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {

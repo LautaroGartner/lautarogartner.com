@@ -13,12 +13,12 @@ test('existing English text, metadata, dates and URLs are preserved',()=>{
   assert.deepEqual(after,before,slug);
  }
 });
-test('public articles have English canonicals and the writing index lists each once',()=>{
+test('archived articles have English canonicals and the editor index lists each once',()=>{
  const sitemap=fs.readFileSync('dist/sitemap.xml','utf8');
- const index=fs.readFileSync('dist/writing/index.html','utf8');
+ const index=fs.readFileSync('dist/archive/writing/index.html','utf8');
  const english=sources.filter(post=>(post.language??'en')==='en');
  assert.equal((index.match(/<article\b/g)||[]).length,english.length);
- assert.doesNotMatch(sitemap,/www\.lautarogartner\.com\/es(?:[</])/);
+ assert.ok(sitemap.includes("<loc>https://www.lautarogartner.com/es/writing</loc>"));
  for(const post of sources){
   if(!english.includes(post)){
    assert.ok(!fs.existsSync(`dist/${post.slug}/index.html`));

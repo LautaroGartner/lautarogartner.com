@@ -3,7 +3,8 @@ import {composeRoutes} from './routes.mjs';
 
 // site/presentation.mjs
 const copy=JSON.parse(fs.readFileSync(new URL('../content/portfolio/copy.json',import.meta.url),'utf8'));
-const styles=fs.readFileSync(new URL('./motion.css',import.meta.url),'utf8');
+const preferences=fs.readFileSync(new URL('./preferences.css',import.meta.url),'utf8');
+const styles=preferences+'\n'+fs.readFileSync(new URL('./motion.css',import.meta.url),'utf8');
 var escape = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function mailto(lang) {
   const c = copy[lang].contact;
@@ -15,7 +16,7 @@ function picture(project, eager = false, sizes = "(max-width: 740px) calc(100vw 
 }
 function createSite(settings, posts, pages) {
   const englishPosts = posts.filter(post => (post.language ?? 'en') === 'en' && !post.slug.startsWith('es/'));
-  return composeRoutes({ ...settings, language: 'en', styles, posts: englishPosts, pages }, copy, { escape, mailto, picture });
+  return composeRoutes({ ...settings, language: 'en', styles, posts: englishPosts, pages }, copy, { escape, mailto, picture, preferences });
 }
 
 export {createSite,escape,mailto};

@@ -58,3 +58,34 @@ test('calculator enquiries retain their service label through the delivery bound
  const r=await f.invoke('POST',b);assert.equal(r.status,200);
  const sent=JSON.parse(f.calls[0].options.body);assert.match(sent.text,/Custom quote calculator/);
 });
+
+test('short messages reach the owner in either language without fabricated qualification data', async () => {
+  for (const [kind, language, title] of [
+    ['work','en','Project enquiry'], ['work','es','Propuesta de trabajo'],
+    ['contact','en','New message'], ['contact','es','Nuevo mensaje']
+  ]) {
+    const f = fixture();
+    const {token} = await requestBody(f);
+    const body = {token, kind, language, name:'Alex', email:'alex@example.invalid', project:'<Hola>'};
+    const result = await f.invoke('POST', body);
+    assert.equal(result.status, 200);
+    assert.ok(result.json.accepted);
+    const sent = JSON.parse(f.calls[0].options.body);
+    assert.equal(sent.reply_to, body.email);
+    assert.ok(sent.text.includes(title));
+    assert.match(sent.html, /&lt;Hola&gt;/);
+    assert.doesNotMatch(sent.text, /undefined|Phone|Teléfono|Budget|Presupuesto|Service|Servicio/);
+  }
+});
+
+test('the short form validates user input and requires a signed token', async () => {
+  for (const patch of [{kind:'invalid'}, {company:'spam'}, {token:'bad'}, {project:' '}, {project:'x'.repeat(3001)},
+    {language:'de'}, {name:' '}, {email:'x@example.com\nBcc: b@example.com'}]) {
+    const f = fixture();
+    const {token} = await requestBody(f);
+    const result = await f.invoke('POST', {token, kind:'work', language:'es', name:'Alex',
+      email:'alex@example.invalid', project:'Una pregunta', ...patch});
+    assert.equal(result.status, 400);
+    assert.equal(f.calls.length, 0);
+  }
+});

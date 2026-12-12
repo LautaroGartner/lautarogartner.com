@@ -61,7 +61,7 @@ function parseApplication(body, ads) {
     typeof body.key !== 'string' ||
     !uuid.test(body.key) ||
     body.company !== '' ||
-    !['/', '/cash-flow', '/more-clients'].includes(body.source)
+    !['/', '/assessment', '/work', '/cash-flow', '/more-clients'].includes(body.source)
   )
     return;
   if (

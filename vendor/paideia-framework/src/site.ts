@@ -9,6 +9,7 @@ export type SitePage = {
   body: string;
   html?: string;
   nav?: boolean;
+  styles?: string;
   shell?: "default" | "wide" | "full";
   seoTitle?: string;
   robots?: string;
