@@ -57,9 +57,28 @@ test('personal pages have localized navigation, real essays and a Substack signu
       assert.match(html,/type="email" name="email" required/);
     }
   }
-  assert.match(read('index.html'), /Building things\. Thinking out loud\./);
+  assert.match(read('index.html'), /<h1>Hi, I’m Lautaro\.<\/h1>/);
+  assert.match(read('es/index.html'), /<h1>Hola, soy Lautaro\.<\/h1>/);
   assert.match(read('index.html'), /href="\/work"/);
   assert.match(read('assessment/index.html'), /id="discuss" tabindex="-1" data-application/);
+});
+
+test('mobile menu and footer share the same social destinations on both language versions', () => {
+  for (const route of personal) {
+    const html = read(htmlFile(route));
+    const header = html.match(/<header class="mast">([\s\S]*?)<\/header>/)[1];
+    const footer = html.match(/<footer class="end"[^>]*>([\s\S]*?)<\/footer>/)[1];
+    assert.match(header, /aria-controls="site-menu" aria-expanded="false"/);
+    assert.match(header, /id="site-menu"/);
+    for (const name of ['X','Substack','LinkedIn','Threads']) {
+      const link = new RegExp('href="(https://[^"]+)" aria-label="' + name + '"');
+      assert.match(header, link, route);
+      assert.equal(header.match(link)[1], footer.match(link)[1], route);
+    }
+    const prefix = route.startsWith('/es') ? '/es' : '';
+    assert.ok(header.includes('href="' + prefix + '/contact"'));
+    assert.ok(footer.includes('href="' + prefix + '/contact"'));
+  }
 });
 
 test('every public page offers the same three themes before any explicit preference', () => {

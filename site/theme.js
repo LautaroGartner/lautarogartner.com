@@ -20,13 +20,20 @@
     if (selected) selected.checked = true;
   }
 
+  let fadeTimer;
   function apply() {
     const previous = root.dataset.theme;
-    if (previous && previous !== currentTheme() && motion.matches && document.startViewTransition) {
-      document.startViewTransition(render);
-    } else {
-      render();
+    if (previous && previous !== currentTheme() && motion.matches) {
+      if (document.querySelector('.mast') && matchMedia('(max-width: 720px)').matches) {
+        root.classList.add('changing-theme');
+        clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(() => root.classList.remove('changing-theme'), 200);
+      } else if (document.startViewTransition) {
+        document.startViewTransition(render);
+        return;
+      }
     }
+    render();
   }
 
   function restore() {

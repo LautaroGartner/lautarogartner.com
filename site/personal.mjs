@@ -1,10 +1,27 @@
 import fs from 'node:fs';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {XLogo} from '@phosphor-icons/react/dist/ssr/XLogo';
+import {LinkedinLogo} from '@phosphor-icons/react/dist/ssr/LinkedinLogo';
+import {ThreadsLogo} from '@phosphor-icons/react/dist/ssr/ThreadsLogo';
+import {EnvelopeSimple} from '@phosphor-icons/react/dist/ssr/EnvelopeSimple';
 import {themeSwitch} from './theme.mjs';
 import {renderBody} from '../vendor/paideia-framework/build/site-build.js';
 
 const essays = JSON.parse(fs.readFileSync(new URL('../content/essays.json', import.meta.url), 'utf8'));
 const styles = fs.readFileSync(new URL('./personal.css', import.meta.url), 'utf8');
 const publication = 'https://lautarogartner.substack.com';
+
+// Emit static icons at build time. The public pages need no React runtime.
+const icon = (component, weight = 'regular') =>
+  renderToStaticMarkup(createElement(component, {size:22, weight, 'aria-hidden':true}));
+const icons = {
+  X: icon(XLogo),
+  Substack: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 1h22v3H1zm0 5h22v3H1zm0 5h22v13l-11-6-11 6z"/></svg>',
+  LinkedIn: icon(LinkedinLogo, 'fill'),
+  Threads: icon(ThreadsLogo),
+  Email: icon(EnvelopeSimple)
+};
 
 export function personalPages({site, path, graph, escape: e, copy, preferences}) {
   return ['en', 'es'].flatMap(lang => {
@@ -36,15 +53,22 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
       <span>${es ? 'Tiendas online para comercios locales.' : 'Online storefronts for local shops.'}</span>
     </a>`;
     const signup = `<section class="letters">
-      <div><h2>${es ? 'Mis ensayos en tu mail' : 'Occasional letters from me.'}</h2>
-      <p>${es ? 'Te llegan en inglés, por Substack.' : 'Essays, observations and things worth thinking about.'}</p></div>
+      <div><h2>${es ? 'Mis ensayos en tu mail' : 'Essays by email'}</h2>
+      <p>${es ? 'Te llegan en inglés, por Substack.' : 'Get new essays in your inbox via Substack.'}</p></div>
       <form action="${publication}/subscribe" method="get">
         <input type="email" name="email" required autocomplete="email" aria-label="${es ? 'Tu mail' : 'Your email address'}" placeholder="${es ? 'Tu mail' : 'Your email'}">
         <button type="submit" aria-label="${es ? 'Suscribite en Substack' : 'Subscribe on Substack'}">${es ? 'Suscribite' : 'Subscribe'}</button>
       </form>
     </section>`;
+    const networks = [
+      ['X', site.authorUrl], ['Substack', publication],
+      ['LinkedIn', 'https://www.linkedin.com/in/lautarogartner'],
+      ['Threads', 'https://www.threads.com/@lautarogartner_']
+    ];
+    const socialLinks = networks.map(([name,url]) =>
+      `<a href="${e(url)}" aria-label="${name}">${icons[name]}<span>${name}</span></a>`).join('');
     const footerHtml = `<footer class="end" data-privacy-controls>
-      <div><a href="${e(site.authorUrl)}">X</a><a href="${publication}">Substack</a><a href="https://www.linkedin.com/in/lautarogartner">LinkedIn</a><a href="https://www.threads.com/@lautarogartner_">Threads</a><a href="mailto:${e(email)}">Email</a></div>
+      <div class="social">${socialLinks}<a href="mailto:${e(email)}" aria-label="Email">${icons.Email}<span>Email</span></a></div>
       <a href="${local('contact')}">${labels.contact}</a>
     </footer>`;
     function page(route, description, html) {
@@ -53,11 +77,45 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
       const headerHtml = `<a class="skip" href="#content">${es ? 'Saltar al contenido' : 'Skip to content'}</a>
         <header class="mast">
           <a class="signature" href="${local('')}"><img src="/portrait/lautaro-360.webp" width="42" height="42" alt=""> ${e(site.author)}</a>
-          <nav aria-label="${es ? 'Principal' : 'Main'}">${['writing','projects','about'].map(key =>
-            `<a href="${local(key)}"${key === route ? ' aria-current="page"' : ''}>${labels[key]}</a>`).join('')}</nav>
-          <div class="languages">${alternates.map(({language, path}) =>
-            `<a href="${path}" lang="${language}" hreflang="${language}" aria-label="${language === 'en' ? 'English' : 'Español'}"${language === lang ? ' aria-current="page"' : ''}>${language.toUpperCase()}</a>`).join(' / ')}</div>
-          ${themeSwitch(lang)}
+          <button hidden class="menu-toggle" type="button" aria-label="${es ? 'Menú' : 'Menu'}" aria-controls="site-menu" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M2 5h16M2 10h16M2 15h16"/><path d="M4 4l12 12M16 4L4 16"/>
+            </svg>
+          </button>
+          <div class="site-menu" id="site-menu">
+            <nav aria-label="${es ? 'Principal' : 'Main'}">${['writing','projects','about','contact'].map(key =>
+              `<a href="${local(key)}"${key === 'contact' ? ' class="mobile-contact"' : ''}${key === route ? ' aria-current="page"' : ''}>${labels[key]}</a>`).join('')}</nav>
+            <div class="social">${socialLinks}</div>
+            <div class="languages">${alternates.map(({language, path}) =>
+              `<a href="${path}" lang="${language}" hreflang="${language}" aria-label="${language === 'en' ? 'English' : 'Español'}"${language === lang ? ' aria-current="page"' : ''}>${language.toUpperCase()}</a>`).join(' / ')}</div>
+            ${themeSwitch(lang)}
+          </div>
+          <script>
+            (() => {
+              const mast = document.currentScript.closest('header');
+              const toggle = mast.querySelector('.menu-toggle');
+              const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
+              const setOpen = open => toggle.setAttribute('aria-expanded', String(open));
+              toggle.addEventListener('click', () => setOpen(!expanded()));
+              mast.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && expanded()) {
+                  setOpen(false);
+                  toggle.focus();
+                }
+              });
+              document.addEventListener('click', event => {
+                if (expanded() && (event.target === mast || !mast.contains(event.target))) setOpen(false);
+              });
+              document.addEventListener('focusin', event => {
+                if (expanded() && !mast.contains(event.target)) setOpen(false);
+              });
+              matchMedia('(max-width: 720px)').addEventListener('change', () => setOpen(false));
+              window.addEventListener('pageshow', event => {
+                if (event.persisted) setOpen(false);
+              });
+              toggle.hidden = false;
+            })();
+          </script>
         </header>`;
       const data = graph(lang, route, title);
       const person = data['@graph'].find(node => node['@type'] === 'Person');
@@ -73,12 +131,12 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
 
     const home = page('', intro, `
       <section class="intro">
-        <h1>${es ? 'Hola, soy Lautaro.' : 'Building things. Thinking out loud.'}</h1>
+        <h1>${es ? 'Hola, soy Lautaro.' : 'Hi, I’m Lautaro.'}</h1>
         <p>${e(intro)}</p>
         <div class="actions"><a href="${local('writing')}">${es ? 'Leer ensayos' : 'Read my essays'}</a>${work}</div>
       </section>
       <section class="selection">
-        <div class="section-heading"><h2>${es ? 'Últimos ensayos' : 'Selected writing'}</h2>
+        <div class="section-heading"><h2>${es ? 'Últimos ensayos' : 'Latest essays'}</h2>
         <a href="${local('writing')}">${es ? 'Ver todos' : 'All essays'}</a></div>
         ${list(essays.slice(0,3))}
       </section>
