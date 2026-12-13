@@ -1,0 +1,53 @@
+name: Sync Substack essays
+
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: sync-substack-essays
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && github.repository == 'LautaroGartner/lautarogartner.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/sync_essays.py
+            /content/essays.json
+            /public/essay-covers/
+      - name: Check the feed
+        id: feed
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 30 --max-filesize 16777216 \
+            -A lautarogartner.com/1.0 https://lautarogartner.substack.com/feed -o "$RUNNER_TEMP/feed.xml"
+          count=$(python3 scripts/sync_essays.py --feed "$RUNNER_TEMP/feed.xml" --check)
+          echo "Found $count new essays"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Import new essays and optimize covers
+        if: steps.feed.outputs.count != '0'
+        run: |
+          if ! command -v cwebp >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends webp
+          fi
+          python3 scripts/sync_essays.py --feed "$RUNNER_TEMP/feed.xml"
+      - name: Publish the updated archive
+        if: steps.feed.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- content/essays.json public/essay-covers/
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish new Substack essays"
+          gh auth setup-git
+          git push origin HEAD:main

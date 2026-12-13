@@ -1,5 +1,14 @@
 [
   {
+    "number": 6,
+    "date": "2026-12-13",
+    "title": "In Defense of the Generalist",
+    "slug": "in-defense-of-the-generalist",
+    "painting": "Hans Holbein the Younger, The Ambassadors (1533)",
+    "summary": "On specialization, intellectual curiosity and the economic value of connecting disciplines.",
+    "summaryEs": "¿Cuánto vale saber un poco de muchas cosas y encontrar conexiones que a otros se les escapan?"
+  },
+  {
     "number": 5,
     "date": "2026-12-12",
     "title": "The Economics of Trust",

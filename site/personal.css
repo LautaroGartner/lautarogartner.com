@@ -80,6 +80,7 @@ a:hover, .inner p a, .mast nav a[aria-current] { text-decoration: underline; tex
 .selected { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .essays a { display: block; color: var(--text); text-decoration: none; }
 .essays a:hover .essay-title { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+.essays a > div:only-child { grid-column: 1 / -1; }
 .essays img {
   width: 100%;
   height: auto;
@@ -89,6 +90,7 @@ a:hover, .inner p a, .mast nav a[aria-current] { text-decoration: underline; tex
   border-radius: 6px;
 }
 .essays img[src$="/the-comfort-of-competence.webp"] { object-position: center 23%; }
+.essays img[src$="/in-defense-of-the-generalist.webp"] { object-position: center 12%; }
 .essays img[src$="/the-economics-of-trust.webp"] { object-position: center 43%; }
 .metadata { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--muted); letter-spacing: .01em; font-weight: 460; }
 .selected .metadata { margin-top: 18px; }

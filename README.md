@@ -17,7 +17,11 @@ Assessment submissions appear in the private admin under **Leads** (`/admin/?vie
 
 Vercel serves the allowlisted `release/` directory produced by `npm run build`. The homepage, Writing, Projects, About, Work and Contact are available in English and under `/es`. Work and Contact post directly to `/api/enquiry`. The previous English assessment remains at `/assessment` for old campaign links. It, `/privacy` and `/thank-you` are excluded from search. `/more-clients` redirects to `/assessment`.
 
-Publish essays on [Substack](https://lautarogartner.substack.com). Add an entry to the top of `content/essays.json` with its number, local publication date in Argentina, title, slug, painting credit and summaries in both languages. Save the original cover as `public/essay-covers/<slug>.webp` (800px wide). The page crops it using CSS. Both homepages show the first three entries. The writing pages list all entries and link to the full Substack archive. Readers finish signup on Substack.
+Publish on [Substack](https://lautarogartner.substack.com). [Sync Substack essays](https://github.com/LautaroGartner/lautarogartner.com/actions/workflows/sync-essays.yml) checks the public RSS feed every four hours. To check sooner, choose **Run workflow** on main. Only new slugs trigger a commit to main and a Vercel deployment. Both homepages show the latest three entries and both writing pages keep the full archive. Readers finish signup on Substack.
+
+The importer uses the local publication date in Argentina, title, subtitle, first figure caption and cover. It saves 800px WebP covers to `public/essay-covers/`. The Spanish archive uses the original subtitle until you add `summaryEs` in `content/essays.json`. Existing entries and covers are preserved even after they leave the feed. Edit them directly for corrections, slug changes or translations.
+
+For a local check, run `python3 scripts/sync_essays.py --check` with Python 3.10 or newer. Remove `--check` to import new essays with `cwebp` installed. Run importer tests with `python3 -B -m unittest discover -s tests -p 'test_sync_essays.py'`.
 
 Historical posts, portfolio pages and demos stay in the intermediate `dist/` build. The editor still compiles published articles and excludes drafts. These articles do not enter the public release.
 

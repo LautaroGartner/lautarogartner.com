@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import {escape} from '../site/presentation.mjs';
 
 const {outputDirectory, redirects} = JSON.parse(fs.readFileSync('vercel.json'));
 const files = fs.readdirSync(outputDirectory, {recursive:true});
@@ -51,8 +52,18 @@ test('personal pages have localized navigation, real essays and a Substack signu
     if (['/', '/es', '/writing', '/es/writing'].includes(route)) {
       const expected = route.endsWith('writing') ? essays : essays.slice(0,3);
       assert.deepEqual([...html.matchAll(/href="https:\/\/lautarogartner\.substack\.com\/p\/([^"]+)"/g)].map(m=>m[1]),expected.map(item=>item.slug));
-      assert.deepEqual([...html.matchAll(/src="\/essay-covers\/([^"]+)\.webp"/g)].map(m=>m[1]),expected.map(item=>item.slug));
-      for (const essay of expected) assert.ok(html.includes(essay.painting));
+      const illustrated = expected.filter(item => item.cover !== false);
+      assert.deepEqual([...html.matchAll(/src="\/essay-covers\/([^"]+)\.webp"/g)].map(m=>m[1]),illustrated.map(item=>item.slug));
+      for (const essay of illustrated) {
+        assert.ok(files.includes('essay-covers/' + essay.slug + '.webp'));
+        assert.ok(html.includes('alt="' + escape(essay.painting) + '"'));
+      }
+      if (route.endsWith('writing')) {
+        for (const essay of expected) {
+          const summary = (route.startsWith('/es') && essay.summaryEs) || essay.summary;
+          if (summary) assert.ok(html.includes(escape(summary)));
+        }
+      }
       assert.match(html,/form action="https:\/\/lautarogartner.substack.com\/subscribe" method="get"/);
       assert.match(html,/type="email" name="email" required/);
     }

@@ -40,12 +40,13 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
     });
     const list = (items, archive = false) => `<ol class="essays ${archive ? 'archive' : 'selected'}" reversed>${items.map((item, index) => `
       <li><a href="${publication}/p/${e(item.slug)}" hreflang="en">
-        <img src="/essay-covers/${e(item.slug)}.webp" width="800" height="560"
-          alt="${e(item.painting)}" title="${e(item.painting)}" loading="${index >= 3 ? 'lazy' : 'eager'}">
+        ${item.cover === false ? '' : `<img src="/essay-covers/${e(item.slug)}.webp" width="800" height="560"
+          alt="${e(item.painting)}" title="${e(item.painting)}" loading="${index >= 3 ? 'lazy' : 'eager'}">`}
         <div>
           <span class="metadata">${String(item.number).padStart(3, '0')} <span aria-hidden="true">/</span> <time datetime="${item.date}">${date.format(new Date(item.date))}</time></span>
           <span class="essay-title" lang="en">${e(item.title)}</span>
-          ${archive ? `<p>${e(es ? item.summaryEs : item.summary)}</p>` : ''}
+          ${archive && es && item.summaryEs ? `<p>${e(item.summaryEs)}</p>`
+            : archive && item.summary ? `<p lang="en">${e(item.summary)}</p>` : ''}
         </div>
       </a></li>`).join('')}</ol>`;
     const project = `<a class="venture" href="https://filsen.com.ar/" hreflang="es">
