@@ -1,5 +1,13 @@
 [
   {
+    "number": 8,
+    "date": "2026-12-15",
+    "title": "The Economics of Saving Time",
+    "slug": "the-economics-of-saving-time",
+    "painting": "Gustave Caillebotte, The Floor Scrapers (1875)",
+    "summary": "On productivity, software and the questionable assumption that every hour saved has the same economic value."
+  },
+  {
     "number": 7,
     "date": "2026-12-14",
     "title": "The Economics of Verification",
