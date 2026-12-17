@@ -1,3 +1,4 @@
+import {showcase} from './showcase/render.mjs';
 import fs from 'node:fs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -10,6 +11,7 @@ import {renderBody} from '../vendor/paideia-framework/build/site-build.js';
 
 const essays = JSON.parse(fs.readFileSync(new URL('../content/essays.json', import.meta.url), 'utf8'));
 const styles = fs.readFileSync(new URL('./personal.css', import.meta.url), 'utf8');
+const editionStyles = fs.readFileSync(new URL('./showcase/edition.css', import.meta.url), 'utf8');
 const publication = 'https://lautarogartner.substack.com';
 
 // Emit static icons at build time. The public pages need no React runtime.
@@ -49,10 +51,8 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
             : archive && item.summary ? `<p lang="en">${e(item.summary)}</p>` : ''}
         </div>
       </a></li>`).join('')}</ol>`;
-    const project = `<a class="venture" href="https://filsen.com.ar/" hreflang="es">
-      <img src="/filsen.svg" width="30" height="36" alt=""><strong>Filsen</strong>
-      <span>${es ? 'Tiendas online para comercios locales.' : 'Online storefronts for local shops.'}</span>
-    </a>`;
+    const {stack, objects, gallery} = showcase({essays, local, es, labels, publication, escape:e});
+    const edition = '<script type="module" src="/showcase/edition.js"></script>';
     const signup = `<section class="letters">
       <div><h2>${es ? 'Mis ensayos en tu mail' : 'Essays by email'}</h2>
       <p>${es ? 'Te llegan en inglés, por Substack.' : 'Get new essays in your inbox via Substack.'}</p></div>
@@ -85,7 +85,7 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
           </button>
           <div class="site-menu" id="site-menu">
             <nav aria-label="${es ? 'Principal' : 'Main'}">${['writing','projects','about','contact'].map(key =>
-              `<a href="${local(key)}"${key === 'contact' ? ' class="mobile-contact"' : ''}${key === route ? ' aria-current="page"' : ''}>${labels[key]}</a>`).join('')}</nav>
+              `<a href="${!route && key === 'projects' ? '#projects' : local(key)}"${key === 'contact' ? ' class="mobile-contact"' : ''}${key === route ? ' aria-current="page"' : ''}>${labels[key]}</a>`).join('')}</nav>
             <div class="social">${socialLinks}</div>
             <div class="languages">${alternates.map(({language, path}) =>
               `<a href="${path}" lang="${language}" hreflang="${language}" aria-label="${language === 'en' ? 'English' : 'Español'}"${language === lang ? ' aria-current="page"' : ''}>${language.toUpperCase()}</a>`).join(' / ')}</div>
@@ -126,27 +126,24 @@ export function personalPages({site, path, graph, escape: e, copy, preferences})
       return {
         path:local(route), title, description, body:description, tokenSummary:description,
         seoTitle:route ? `${title} | ${site.author}` : site.author, language:lang, alternates,
-        structuredData:data, shell:'full', styles:preferences + '\n' + styles, headerHtml, html, footerHtml
+        structuredData:data, shell:'full', styles:preferences + '\n' + styles + (['','writing','projects','about'].includes(route) ? editionStyles : ''), headerHtml, html, footerHtml
       };
     }
 
     const home = page('', intro, `
       <section class="intro">
-        <h1>${es ? 'Hola, soy Lautaro.' : 'Hi, I’m Lautaro.'}</h1>
-        <p>${e(intro)}</p>
-        <div class="actions"><a href="${local('writing')}">${es ? 'Leer ensayos' : 'Read my essays'}</a>${work}</div>
+        <div class="hello"><h1>${es ? 'Hola, soy Lautaro.' : 'Hi, I’m Lautaro.'}</h1>
+          <p>${e(intro)}</p>
+          <div class="actions"><a href="#gallery">${es ? 'Leer ensayos' : 'Read my essays'}</a>${work}</div>
+        </div>${stack}
       </section>
-      <section class="selection">
-        <div class="section-heading"><h2>${es ? 'Últimos ensayos' : 'Latest essays'}</h2>
-        <a href="${local('writing')}">${es ? 'Ver todos' : 'All essays'}</a></div>
-        ${list(essays.slice(0,3))}
-      </section>
-      ${signup}`);
+      <section id="projects" class="homeProjects"><h2>${labels.projects}</h2>${objects(true)}</section>
+      ${gallery(true)}${signup}${edition}`);
     const archive = es ? 'En Substack podés leerlos completos, en inglés.' : 'Essays on technology, business and economics, published on Substack.';
     const writing = page('writing', archive, `
-      <section class="inner"><h1>${labels.writing}</h1><p>${archive.replace('Substack', `<a href="${publication}/archive">Substack</a>`)}</p>${list(essays, true)}</section>${signup}`);
+      <section class="inner"><h1>${labels.writing}</h1>${gallery(false)}${list(essays, true)}</section>${signup}${edition}`);
     const projects = page('projects', es ? 'Proyectos de Lautaro Gärtner.' : 'Projects by Lautaro Gärtner.', `
-      <section class="inner"><h1>${labels.projects}</h1>${project}</section>`);
+      <section class="inner"><h1>${labels.projects}</h1>${objects(false)}</section>${edition}`);
     const bio = site.pages.find(item => item.path === local('about'));
     const about = bio && page('about', bio.description, `
       <section class="inner bio"><div><h1>${labels.about}</h1>${renderBody(bio.body)}</div>

@@ -20,7 +20,7 @@ site.pages = routes.map(route => {
   return page;
 });
 site.styles = home.styles;
-site.headerHtml = home.headerHtml;
+site.headerHtml = home.headerHtml.replace('href="#projects"', 'href="/projects"');
 site.footerHtml = home.footerHtml;
 
 fs.rmSync(output, { recursive: true, force: true });
@@ -49,3 +49,16 @@ const files = {
   '404.html': generateNotFoundPage(site)
 };
 for (const [file, body] of Object.entries(files)) fs.writeFileSync(path.join(output, file), body);
+
+// Build the interactive exhibits separately so text pages never load Three.js.
+for (const asset of ['art/room.webp','art/monogram.svg','phone','watches/media','watches/styles.css','watches/licencias.txt']) publish(asset);
+for (const [lang, folder] of [['en','watches'], ['es','es/watches']]) {
+  fs.mkdirSync(path.join(output, folder), {recursive:true});
+  fs.copyFileSync('site/showcase/' + lang + '.html', path.join(output,folder,'index.html'));
+}
+const {build} = await import('esbuild');
+await build({
+  entryPoints:['site/showcase/edition.js','site/showcase/watch.js'],
+  outdir:path.join(output,'showcase'), bundle:true, format:'esm',
+  splitting:true, minify:true, target:'es2020', legalComments:'eof'
+});
