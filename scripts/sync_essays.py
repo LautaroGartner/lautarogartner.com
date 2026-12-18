@@ -4,6 +4,7 @@ import html
 import json
 import re
 import subprocess
+import sys
 import tempfile
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -13,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLICATION = "https://lautarogartner.substack.com"
+FEED_URL = PUBLICATION + "/feed"
+FALLBACK_URL = "https://www.lautarogartner.com/api/substack-feed"
 LOCAL_TIME = ZoneInfo("America/Argentina/Cordoba")
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
 
@@ -31,6 +34,34 @@ def fetch(url, limit):
     if len(data) > limit:
         raise ValueError("Substack response too large")
     return data
+
+
+def download_feed(url):
+    # Keep retries out of stdout so a partial response cannot contaminate the XML.
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "feed.xml"
+        result = subprocess.run([
+            "curl", "--disable", "--fail", "--silent", "--show-error", "--retry", "2",
+            "--max-time", "30", "--retry-max-time", "45", "--max-filesize", "16777216",
+            "-A", "lautarogartner.com/1.0", "--output", path, "--write-out", "%{http_code}", url,
+        ], check=True, timeout=80, stdout=subprocess.PIPE, text=True)
+        # Some curl versions exit zero after a 403 with --retry and no output file.
+        if result.stdout != "200":
+            raise ValueError(f"Unexpected HTTP status {result.stdout}")
+        data = path.read_bytes()
+    channel = ET.fromstring(data).find("channel")
+    if (channel is None or channel.findtext("link", "").rstrip("/") != PUBLICATION
+            or channel.find("item") is None):
+        raise ValueError("Expected a nonempty RSS feed from our Substack publication")
+    return data
+
+
+def fetch_feed():
+    try:
+        return download_feed(FEED_URL)
+    except (subprocess.SubprocessError, ET.ParseError, ValueError) as error:
+        print(f"Direct Substack feed failed ({error}). Trying the site fallback.", file=sys.stderr)
+    return download_feed(FALLBACK_URL)
 
 
 def plain_text(value):
@@ -105,8 +136,13 @@ def sync(feed, root=ROOT, check=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--feed", type=Path, help="Use an already downloaded feed")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--feed", type=Path, help="Use an already downloaded feed")
+    source.add_argument("--save-feed", type=Path, help="Save the checked RSS snapshot for import")
     parser.add_argument("--check", action="store_true", help="Only print the number of new essays")
     args = parser.parse_args()
-    feed = args.feed.read_bytes() if args.feed else fetch(PUBLICATION + "/feed", 16 * 1024 * 1024)
-    print(sync(feed, check=args.check))
+    feed = args.feed.read_bytes() if args.feed else fetch_feed()
+    count = sync(feed, check=args.check)
+    if args.save_feed:
+        args.save_feed.write_bytes(feed)
+    print(count)

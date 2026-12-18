@@ -21,7 +21,9 @@ Publish on [Substack](https://lautarogartner.substack.com). [Sync Substack essay
 
 The importer uses the local publication date in Argentina, title, subtitle, first figure caption and cover. It saves 800px WebP covers to `public/essay-covers/`. The Spanish archive uses the original subtitle until you add `summaryEs` in `content/essays.json`. Existing entries and covers are preserved even after they leave the feed. Edit them directly for corrections, slug changes or translations.
 
-For a local check, run `python3 scripts/sync_essays.py --check` with Python 3.10 or newer. Remove `--check` to import new essays with `cwebp` installed. Run importer tests with `python3 -B -m unittest discover -s tests -p 'test_sync_essays.py'`.
+If the direct RSS request fails or returns an invalid feed, the importer tries `https://www.lautarogartner.com/api/substack-feed`. This endpoint fetches only the public Substack feed, with up to five minutes of CDN caching and a 4 MiB limit. Both sources must supply a nonempty feed for this publication. If both fail, the run fails before writing to the archive. The import uses the same RSS snapshot as the check.
+
+For a local check, run `python3 scripts/sync_essays.py --check` with Python 3.10 or newer and curl. Remove `--check` to import new essays with `cwebp` installed. Run importer tests with `python3 -B -m unittest discover -s tests -p 'test_sync_essays.py'`.
 
 Historical posts, portfolio pages and demos stay in the intermediate `dist/` build. The editor still compiles published articles and excludes drafts. These articles do not enter the public release.
 
